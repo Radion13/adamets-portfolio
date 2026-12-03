@@ -2,9 +2,11 @@
 import type { CaseSheetContent } from '~/data/portfolio'
 
 const dialog = useTemplateRef<HTMLDialogElement>('dialog')
+const panel = useTemplateRef<HTMLElement>('panel')
+const closeButton = useTemplateRef<HTMLButtonElement>('closeButton')
 const scrollArea = useTemplateRef<HTMLElement>('scrollArea')
 const study = shallowRef<CaseSheetContent | null>(null)
-const closing = shallowRef(false)
+const phase = shallowRef<'closed' | 'open' | 'closing'>('closed')
 let closeTimer: number | undefined
 let pointerStartedOnBackdrop = false
 
@@ -16,11 +18,18 @@ function clearCloseTimer() {
 async function open(content: CaseSheetContent) {
   clearCloseTimer()
   study.value = content
-  closing.value = false
+  if (!dialog.value?.open) phase.value = 'closed'
   await nextTick()
   if (!dialog.value) return
-  if (!dialog.value.open) dialog.value.showModal()
+  if (!dialog.value.open) {
+    dialog.value.showModal()
+    // Establish the off-screen pose before starting the transition in this same frame.
+    void panel.value?.offsetHeight
+    void getComputedStyle(dialog.value, '::backdrop').opacity
+  }
   if (scrollArea.value) scrollArea.value.scrollTop = 0
+  phase.value = 'open'
+  closeButton.value?.focus({ preventScroll: true })
 }
 
 function finishClose() {
@@ -29,21 +38,21 @@ function finishClose() {
 }
 
 function close() {
-  if (!dialog.value?.open || closing.value) return
-  closing.value = true
+  if (!dialog.value?.open || phase.value === 'closing') return
+  phase.value = 'closing'
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
     finishClose()
     return
   }
   const duration = Number.parseFloat(getComputedStyle(dialog.value).getPropertyValue('--sheet-close-duration'))
-  closeTimer = window.setTimeout(finishClose, duration)
+  closeTimer = window.setTimeout(finishClose, duration + 50)
 }
 
 function onNativeClose() {
   if (dialog.value?.open) return
   clearCloseTimer()
   study.value = null
-  closing.value = false
+  phase.value = 'closed'
   pointerStartedOnBackdrop = false
 }
 
@@ -51,8 +60,11 @@ function onBackdropClick(event: MouseEvent) {
   if (pointerStartedOnBackdrop && event.target === event.currentTarget) close()
 }
 
-function onPanelAnimationEnd(event: AnimationEvent) {
-  if (closing.value && event.target === event.currentTarget) finishClose()
+function onPanelTransitionEnd(event: TransitionEvent) {
+  const surface = panel.value
+  if (!surface || phase.value !== 'closing' || event.target !== surface || event.propertyName !== 'transform') return
+  // An opening transition can finish just as dismissal starts; only close once off-screen.
+  if (surface.getBoundingClientRect().top >= window.innerHeight - 1) finishClose()
 }
 
 function onTabKey(event: KeyboardEvent) {
@@ -81,7 +93,7 @@ defineExpose({ open })
   <dialog
     ref="dialog"
     class="case-sheet"
-    :class="{ 'case-sheet--closing': closing }"
+    :class="{ 'case-sheet--open': phase === 'open', 'case-sheet--closing': phase === 'closing' }"
     :aria-label="`Кейс: ${study?.title ?? ''}`"
     aria-describedby="case-sheet-description"
     @cancel.prevent="close"
@@ -90,8 +102,8 @@ defineExpose({ open })
     @pointerdown="pointerStartedOnBackdrop = $event.target === $event.currentTarget"
     @click="onBackdropClick"
   >
-    <div v-if="study" class="case-sheet__panel" @animationend="onPanelAnimationEnd">
-      <button class="case-sheet__close" type="button" autofocus aria-label="Закрыть кейс" @click="close">
+    <div ref="panel" class="case-sheet__panel" @transitionend="onPanelTransitionEnd">
+      <button ref="closeButton" class="case-sheet__close" type="button" autofocus aria-label="Закрыть кейс" @click="close">
         <img class="case-sheet__close-default" src="/images/case-sheet-close.svg" width="40" height="40" alt="" />
         <img class="case-sheet__close-hover" src="/images/case-sheet-close-hover.svg" width="40" height="40" alt="" />
       </button>
@@ -99,8 +111,8 @@ defineExpose({ open })
         <div class="case-sheet__content">
           <img class="case-sheet__illustration" src="/images/case-sheet-illustration.svg" width="343" height="358" alt="" />
           <h2 class="case-sheet__title">Скоро тут будет описание&nbsp;кейса</h2>
-          <p id="case-sheet-description" class="case-sheet__description">но&nbsp;вы можете посетить сайт готового продукта</p>
-          <a class="case-sheet__link" :href="study.href" target="_blank" rel="noopener noreferrer">Перейти на&nbsp;сайт</a>
+          <p id="case-sheet-description" class="case-sheet__description">а&nbsp;пока вы можете посетить сайт готового продукта</p>
+          <a class="case-sheet__link" :href="study?.href" target="_blank" rel="noopener noreferrer">Перейти на&nbsp;сайт</a>
         </div>
       </div>
     </div>
@@ -108,12 +120,12 @@ defineExpose({ open })
 </template>
 
 <style scoped>
-.case-sheet, .case-sheet::backdrop { --sheet-open-duration: 400ms; --sheet-close-duration: 350ms; --sheet-easing: cubic-bezier(0.22, 1, 0.36, 1); }
-.case-sheet { position: fixed; inset: 0; inline-size: 100vw; block-size: 100dvh; max-inline-size: none; max-block-size: none; margin: 0; padding: 62px 0 0; border: 0; background: transparent; color: var(--text-primary); overflow: hidden; }
-.case-sheet::backdrop { background: rgb(30 34 38 / 25%); animation: case-sheet-backdrop-in var(--sheet-open-duration) var(--sheet-easing) both; }
-.case-sheet--closing::backdrop { animation: case-sheet-backdrop-out var(--sheet-close-duration) var(--sheet-easing) both; }
-.case-sheet__panel { position: relative; block-size: 100%; overflow: hidden; border-radius: 56px 56px 0 0; background: white; animation: case-sheet-in var(--sheet-open-duration) var(--sheet-easing) both; }
-.case-sheet--closing .case-sheet__panel { animation: case-sheet-out var(--sheet-close-duration) var(--sheet-easing) both; }
+.case-sheet, .case-sheet::backdrop { --sheet-open-duration: 600ms; --sheet-close-duration: 400ms; --sheet-easing: ease; }
+.case-sheet { position: fixed; inset: 0; inline-size: 100vw; block-size: 100dvh; max-inline-size: none; max-block-size: none; margin: 0; padding: 62px 0 0; border: 0; background: transparent; color: var(--text-primary); overflow: clip; }
+.case-sheet::backdrop { background: rgb(30 34 38 / 25%); opacity: 0; transition: opacity var(--sheet-close-duration) var(--sheet-easing); }
+.case-sheet--open::backdrop { opacity: 1; }
+.case-sheet__panel { position: relative; block-size: 100%; overflow: clip; border-radius: 56px 56px 0 0; background: white; transform: translate3d(0, 100vh, 0); transition: transform var(--sheet-close-duration) var(--sheet-easing); }
+.case-sheet--open .case-sheet__panel { transform: translate3d(0, 0, 0); transition-duration: var(--sheet-open-duration); }
 .case-sheet__close { position: absolute; z-index: 1; inset-block-start: 30px; inset-inline-end: 30px; display: grid; place-items: center; inline-size: 64px; block-size: 64px; border-radius: 50%; background: white; }
 .case-sheet__close img { grid-area: 1 / 1; transition: opacity 150ms ease-out; }
 .case-sheet__close-hover { opacity: 0; }
@@ -128,10 +140,6 @@ defineExpose({ open })
 .case-sheet__link::before { content: ''; position: absolute; z-index: -1; inset: 0; background: var(--accent); mask: url('/images/case-sheet-button.svg') center / 100% 100% no-repeat; opacity: 0; transition: opacity var(--transition); }
 .case-sheet__link:is(:hover, :focus-visible) { color: white; }
 .case-sheet__link:is(:hover, :focus-visible)::before { opacity: 1; }
-@keyframes case-sheet-in { from { transform: translateY(100%); } to { transform: translateY(0); } }
-@keyframes case-sheet-out { from { transform: translateY(0); } to { transform: translateY(100%); } }
-@keyframes case-sheet-backdrop-in { from { opacity: 0; } to { opacity: 1; } }
-@keyframes case-sheet-backdrop-out { from { opacity: 1; } to { opacity: 0; } }
 @media (max-height: 900px) {
   .case-sheet__illustration { inline-size: 290px; }
 }
@@ -146,7 +154,7 @@ defineExpose({ open })
   .case-sheet__link { margin-block-start: 32px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .case-sheet::backdrop, .case-sheet__panel { animation: none !important; }
+  .case-sheet::backdrop, .case-sheet__panel { transition: none !important; }
   .case-sheet__close img, .case-sheet__link, .case-sheet__link::before { transition: none !important; }
 }
 </style>
