@@ -1,9 +1,16 @@
 <script setup lang="ts">
 import { caseArtwork } from '~/data/caseArtwork'
+import type { CasePhone } from '~/data/portfolio'
 
-const props = defineProps<{ title: string, artwork: Exclude<keyof typeof caseArtwork, 'featured'> }>()
+const props = defineProps<{ title: string, artwork: Exclude<keyof typeof caseArtwork, 'featured'>, phone?: CasePhone }>()
 const emit = defineEmits<{ notify: [message: string] }>()
 const artwork = computed(() => caseArtwork[props.artwork])
+const phone = computed<CasePhone>(() => props.phone ?? {
+  src: '/images/phone-documents.png',
+  width: 594,
+  height: 785,
+  alt: 'Интерфейс раздела «Все документы» в приложении банка',
+})
 </script>
 
 <template>
@@ -12,7 +19,7 @@ const artwork = computed(() => caseArtwork[props.artwork])
       <span class="mini-card-heading">{{ title }}</span>
       <img class="coming-soon" src="/images/859-7027-imgFrame2147237444.svg" width="92" height="36" alt="Скоро" loading="lazy" />
       <CaseDoodle v-for="doodle in artwork.doodles" :key="doodle.node" :doodle="doodle" :canvas="artwork.size" />
-      <img class="mini-phone" data-nav-backdrop-ignore src="/images/phone-documents.png" width="594" height="785" alt="Интерфейс раздела «Все документы» в приложении банка" loading="lazy" />
+      <img class="mini-phone" data-nav-backdrop-ignore :src="phone.src" :width="phone.width" :height="phone.height" :alt="phone.alt" loading="lazy" />
     </span>
   </button>
 </template>
@@ -20,6 +27,8 @@ const artwork = computed(() => caseArtwork[props.artwork])
 <style scoped>
 .mini-card { --card-motion-duration: 800ms; --card-motion-easing: var(--spring); aspect-ratio: 462 / 522; text-align: center; }
 .mini-card-surface { position: absolute; inset: 0; background: #f4f4f5; mask: url('/images/859-7027-imgShape.svg') center / 100% 100% no-repeat; }
+/* Temporarily hide decorative icons while preserving their artwork and hover motion. */
+.mini-card-surface :deep(.case-doodle) { display: none; }
 .mini-card-surface::before { content: ''; position: absolute; inset: 0; background: url('/images/cases/mini-card-fill.svg') center / 100% 100% no-repeat; opacity: 0; transition: opacity var(--card-motion-duration) var(--card-motion-easing); }
 .mini-card:is(:hover, :focus-visible) .mini-card-surface::before { opacity: 1; }
 .mini-card:is(:hover, :focus-visible) .mini-card-heading { color: white; }

@@ -7,10 +7,10 @@ defineProps<{ company: PortfolioCompany }>()
 <template>
   <article class="company-case-study" :aria-label="`Кейсы ${company.name}`">
     <aside class="case-description">
-      <a class="bank-link" :href="company.href" target="_blank" rel="noopener noreferrer">
-        <img :src="company.logo" width="65" height="62" alt="" loading="lazy" />
+      <component :is="company.href ? 'a' : 'div'" class="bank-link" :href="company.href" :target="company.href ? '_blank' : undefined" :rel="company.href ? 'noopener noreferrer' : undefined">
+        <img v-if="company.logo" :src="company.logo" :width="company.logoWidth ?? 65" :height="company.logoHeight ?? 62" alt="" loading="lazy" />
         <h3>{{ company.name }}</h3>
-      </a>
+      </component>
       <div class="bank-description">
         <p v-for="paragraph in company.description" :key="paragraph">{{ paragraph }}</p>
       </div>
@@ -31,9 +31,11 @@ defineProps<{ company: PortfolioCompany }>()
 .company-cards { min-width: 0; }
 .bank-link { display: flex; align-items: center; gap: 12px; width: fit-content; }
 .bank-link img { flex-shrink: 0; }
-.bank-link h3 { font-size: clamp(32px, 2.646vw, 40px); line-height: 1.2; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
-.bank-link:hover { color: var(--accent); }
+.bank-link h3 { font-size: clamp(32px, 2.646vw, 40px); line-height: 1.2; font-weight: 700; }
+a.bank-link h3 { text-decoration: underline; text-underline-offset: 4px; }
+a.bank-link:hover { color: var(--accent); }
 .bank-description { display: grid; gap: 24px; margin-block-start: 18px; }
+.bank-description p { white-space: pre-line; }
 .case-description p { font-size: 24px; line-height: 1.21; font-weight: 500; }
 .role { margin-block-start: 40px; }
 .role h4 { margin-block-end: 24px; font-size: 32px; line-height: 1.2; }

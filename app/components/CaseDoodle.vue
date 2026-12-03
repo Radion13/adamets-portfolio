@@ -18,7 +18,7 @@ function center([x, y, width, height, rotation]: ArtworkPose) {
 
 const style = computed<CSSProperties>(() => {
   const rest = center(props.doodle.rest)
-  const hover = center(props.doodle.hover)
+  const hover = props.doodle.hoverCenter ?? center(props.doodle.hover)
   return {
     '--doodle-enter-delay': `${props.enterDelay ?? 0}ms`,
     '--doodle-x': `${(rest[0] / props.canvas[0] * 100).toFixed(6)}%`,
@@ -35,7 +35,7 @@ const style = computed<CSSProperties>(() => {
 
 <template>
   <span class="case-doodle" :style="style" :data-doodle="doodle.node" aria-hidden="true">
-    <img :src="`/images/cases/${doodle.node}.svg`" :width="doodle.size[0]" :height="doodle.size[1]" alt="" loading="lazy" />
+    <img :src="doodle.src ?? `/images/cases/${doodle.node}.svg`" :width="doodle.size[0]" :height="doodle.size[1]" alt="" loading="lazy" />
   </span>
 </template>
 
