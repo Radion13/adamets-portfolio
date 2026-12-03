@@ -28,16 +28,18 @@ export interface CaseImage {
 
 export type CasePhone = CaseImage
 
-export interface BrowserCaseContent {
+export interface CaseSheetContent {
   id: string
   title: string
+  href: string
+}
+
+export interface BrowserCaseContent extends CaseSheetContent {
   description: string
   preview: CaseImage
 }
 
-export interface FeaturedCaseContent {
-  id: string
-  title: string
+export interface FeaturedCaseContent extends CaseSheetContent {
   description: string
   phone: CasePhone
 }
@@ -63,6 +65,7 @@ export const upcomingCases = [
 export const eurasianFeaturedCase: FeaturedCaseContent = {
   id: 'government-services',
   title: 'Раздел «Госуслуги»',
+  href: 'https://eubank.kz/ru',
   description: 'Спроектировал ключевые сценарии работы продукта и с нуля разработал интерфейс.',
   phone: {
     src: '/images/phone-services.png',
@@ -86,6 +89,7 @@ export const alfaBank: PortfolioCompany = {
 export const alfaFeaturedCase: FeaturedCaseContent = {
   id: 'pension',
   title: 'Раздел «Пенсия»',
+  href: 'https://alfabank.ru/everyday/pensioner/pensiya/',
   description: 'Позволяет следить за поступлением пенсий, получать информацию по доступным бонусам и акциям',
   phone: {
     src: '/images/phone-pension.png',
@@ -131,12 +135,14 @@ export const codecraftCases: BrowserCaseContent[] = [
   {
     id: 'keden',
     title: 'ЦС«KEDEN»',
+    href: 'https://keden.kgd.gov.kz/',
     description: 'Инновационное программное обеспечение для эффективного управления перевозками товаров',
     preview: { src: '/images/browser-keden.png', width: 933, height: 994, alt: 'Цифровая система KEDEN: создание декларации и сведения о перевозке товаров' },
   },
   {
     id: 'tnved',
     title: 'Сервис поиска Кода ТН ВЭД',
+    href: 'https://keden.kgd.gov.kz/tnved',
     description: 'Сервис подбора кода товара с информацией тарифном и нетарифном регулированиях',
     preview: { src: '/images/browser-tnved.png', width: 933, height: 994, alt: 'Сервис поиска кода ТН ВЭД: дерево категорий и поиск товаров' },
   },

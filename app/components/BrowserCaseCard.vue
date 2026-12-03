@@ -2,11 +2,11 @@
 import type { BrowserCaseContent } from '~/data/portfolio'
 
 defineProps<{ study: BrowserCaseContent }>()
-const emit = defineEmits<{ notify: [message: string] }>()
+const emit = defineEmits<{ open: [study: BrowserCaseContent] }>()
 </script>
 
 <template>
-  <button class="case-card browser-card" type="button" :aria-label="`${study.title} — кейс скоро появится`" @click="emit('notify', `${study.title} — кейс скоро появится.`)">
+  <button class="case-card browser-card" type="button" aria-haspopup="dialog" :aria-label="`Посмотреть кейс: ${study.title}`" @click="emit('open', study)">
     <span class="browser-card__surface" data-nav-backdrop>
       <img class="browser-card__preview" data-nav-backdrop-ignore :src="study.preview.src" :width="study.preview.width" :height="study.preview.height" :alt="study.preview.alt" loading="lazy" />
       <span class="browser-card__copy">
