@@ -4,7 +4,11 @@ import { resumeUrl } from '~/data/portfolio'
 const emit = defineEmits<{ notify: [message: string] }>()
 const activeSection = shallowRef<'intro' | 'about' | 'cases' | 'contacts'>('intro')
 const navigation = useTemplateRef<HTMLElement>('navigation')
-const onColor = useNavigationContrast(navigation)
+// Enable to restore the translucent surfaces and adaptive colors together.
+const adaptiveAppearanceEnabled = false
+const onColor = adaptiveAppearanceEnabled
+  ? useNavigationContrast(navigation)
+  : shallowRef<ReadonlySet<string>>(new Set())
 
 onMounted(() => {
   const cases = document.getElementById('cases')
@@ -48,7 +52,7 @@ onMounted(() => {
 
 <template>
   <header class="site-header">
-    <nav ref="navigation" class="navigation" aria-label="Основная навигация">
+    <nav ref="navigation" class="navigation" :class="{ 'navigation--static': !adaptiveAppearanceEnabled }" aria-label="Основная навигация">
       <a href="#top" class="nav-round nav-logo" data-nav-item="logo" :class="{ 'is-active': activeSection === 'intro', 'is-on-color': onColor.has('logo') }" :aria-current="activeSection === 'intro' ? 'location' : undefined" aria-label="Радион — в начало">
         <img src="/images/859-7065-imgImg.svg" width="42" height="46" alt="" />
       </a>
@@ -66,7 +70,8 @@ onMounted(() => {
 <style scoped>
 .site-header { position: sticky; top: 20px; z-index: 10; margin-block-start: 20px; }
 .navigation { display: flex; align-items: center; justify-content: center; gap: 11px; width: fit-content; margin-inline: auto; font: 400 16px/1.2 var(--font-ui); }
-.nav-round, .nav-menu { background: var(--nav-surface); backdrop-filter: blur(10px); border-radius: 124px; }
+.navigation--static { --nav-surface: #fff; --nav-backdrop-filter: none; }
+.nav-round, .nav-menu { background: var(--nav-surface); backdrop-filter: var(--nav-backdrop-filter, blur(10px)); border-radius: 124px; }
 .nav-round { display: grid; place-items: center; inline-size: 70px; block-size: 72px; flex-shrink: 0; color: var(--text-secondary); box-shadow: inset 0 0 0 1px var(--nav-border-color, transparent); transition: background var(--transition), box-shadow var(--transition), transform var(--transition), color var(--transition); }
 .nav-logo img { transition: transform 400ms var(--ease-out), filter 180ms ease-out; }
 .nav-logo:not(.is-active):hover img { filter: brightness(0) saturate(100%) invert(23%) sepia(16%) saturate(1000%) hue-rotate(179deg); }

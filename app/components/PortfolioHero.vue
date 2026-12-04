@@ -20,8 +20,7 @@ h1 { font-size: clamp(30px, 2.381vw, 36px); line-height: 1.25; font-weight: 400;
 .intro-divider { display: block; margin-block: 18.5px; max-inline-size: 100%; block-size: 3px; }
 .specialties { font-size: clamp(26px, 2.117vw, 32px); line-height: 1.25; color: var(--text-secondary); }
 .hero-art { padding-block-start: 22px; padding-inline-start: 25px; }
-.hero-art img { display: block; max-inline-size: 100%; block-size: auto; transform-origin: center bottom; transition: transform 650ms var(--ease-out); }
-.hero-art:hover img { transform: translateY(-6px) rotate(2deg); }
+.hero-art img { display: block; max-inline-size: 100%; block-size: auto; }
 @media (max-width: 1000px) {
   .hero { margin-block-start: 64px; min-block-size: 390px; grid-template-columns: minmax(0, 1fr) 30%; gap: 5%; }
   .hero-copy { padding-block-start: 42px; }
