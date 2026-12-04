@@ -7,7 +7,7 @@ export const contacts: { label: string; href: string | null; hidden?: boolean }[
   { label: 'hh', href: null, hidden: true },
 ]
 
-export const resumeUrl: string | null = null
+export const resumeUrl: string | null = '/cv.pdf'
 
 export interface PortfolioCompany {
   name: string
